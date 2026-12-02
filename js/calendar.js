@@ -4,7 +4,13 @@ const Calendar = {
   connected: false,
   
   async init() {
-    await this.checkStatus();
+    try {
+      await this.checkStatus();
+    } catch (e) {
+      console.log('Calendar not configured');
+      this.connected = false;
+      this.updateUI();
+    }
   },
   
   async checkStatus() {
@@ -16,42 +22,45 @@ const Calendar = {
       if (response.ok) {
         const data = await response.json();
         this.connected = data.connected;
-        this.updateUI();
+      } else {
+        this.connected = false;
       }
     } catch (error) {
-      console.error('Calendar status check failed:', error);
+      console.log('Calendar status check failed - feature may not be configured');
+      this.connected = false;
     }
+    this.updateUI();
   },
   
   updateUI() {
     const btn = document.getElementById('calendar-connect-btn');
-    if (btn) {
-      if (this.connected) {
-        btn.innerHTML = `
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-            <path d="m9 16 2 2 4-4"></path>
-          </svg>
-          Calendar Connected
-        `;
-        btn.classList.add('connected');
-        btn.onclick = () => this.showOptions();
-      } else {
-        btn.innerHTML = `
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
-          Connect Calendar
-        `;
-        btn.classList.remove('connected');
-        btn.onclick = () => this.connect();
-      }
+    if (!btn) return;
+    
+    if (this.connected) {
+      btn.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+          <path d="m9 16 2 2 4-4"></path>
+        </svg>
+      `;
+      btn.classList.add('connected');
+      btn.title = 'Calendar Connected';
+      btn.onclick = () => this.showOptions();
+    } else {
+      btn.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+      `;
+      btn.classList.remove('connected');
+      btn.title = 'Connect Calendar';
+      btn.onclick = () => this.connect();
     }
   },
   
@@ -67,11 +76,11 @@ const Calendar = {
         const data = await response.json();
         window.location.href = data.authUrl;
       } else {
-        addBotMessage('Failed to start calendar connection. Please try again.');
+        addBotMessage('Calendar integration is not configured yet. Coming soon!');
       }
     } catch (error) {
       console.error('Calendar connect error:', error);
-      addBotMessage('Failed to connect calendar. Please try again.');
+      addBotMessage('Calendar integration is not available right now.');
     }
   },
   
@@ -131,7 +140,6 @@ const Calendar = {
   
   async addToCalendar(reminder, contactName) {
     if (!this.connected) {
-      addBotMessage('Please connect Google Calendar first.');
       return null;
     }
     
